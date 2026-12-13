@@ -130,6 +130,63 @@ class TransitSearchTest {
     }
 
     @Test
+    fun resultsSortStopsAndRoutesByNearestDistanceAndRetainCoverageFlag() {
+        val closeStop = stop("close", "近站", GeoPoint(31.2304, 121.474))
+        val farStop = stop("far", "稍远站", GeoPoint(31.2304, 121.48))
+        val closeRoute = TransitRoute(
+            id = "close-route",
+            city = "上海",
+            name = "近距离线路",
+            directions = listOf(direction("close-dir", "去程", listOf(closeStop))),
+        )
+        val farRoute = TransitRoute(
+            id = "far-route",
+            city = "上海",
+            name = "远距离线路",
+            directions = listOf(direction("far-dir", "去程", listOf(farStop))),
+        )
+
+        val results = TransitSearch.withinRadius(
+            TransitSearchQuery(center, 1),
+            listOf(farStop, closeStop),
+            listOf(farRoute, closeRoute),
+            hasCompleteCoverage = false,
+        )
+
+        assertEquals(listOf("近站", "稍远站"), results.stops.map { it.stop.name })
+        assertEquals(listOf("近距离线路", "远距离线路"), results.routes.map { it.route.name })
+        assertFalse(results.hasCompleteCoverage)
+    }
+
+    @Test
+    fun routeCompletenessRequiresNonemptyDirectionsAndUniqueSequences() {
+        val stop = stop("s", "站", GeoPoint(31.2304, 121.48))
+        assertFalse(TransitRoute("empty", "上海", "空线", emptyList()).hasCompleteStopOrder)
+        assertFalse(
+            TransitRoute(
+                "duplicate-sequence",
+                "上海",
+                "重复站序",
+                listOf(
+                    TransitRouteDirection(
+                        "d",
+                        "去程",
+                        listOf(TransitRouteStop(stop, 1), TransitRouteStop(stop, 1)),
+                    ),
+                ),
+            ).hasCompleteStopOrder,
+        )
+        assertTrue(
+            TransitRoute(
+                "complete",
+                "上海",
+                "完整站序",
+                listOf(direction("d", "去程", listOf(stop))),
+            ).hasCompleteStopOrder,
+        )
+    }
+
+    @Test
     fun duplicateRouteRecordsKeepDifferentStopsAtTheSameSequence() {
         val firstStop = stop("first", "甲站", GeoPoint(31.2304, 121.48))
         val secondStop = stop("second", "乙站", GeoPoint(31.2304, 121.48))
