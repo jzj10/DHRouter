@@ -1,0 +1,51 @@
+
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "permissions": [
+    // 默认允许 Agent 执行操作
+    {
+      "action": "*",
+      "resource": "*",
+      "effect": "allow"
+    },
+
+    // 保护敏感文件
+    {
+      "action": "read",
+      "resource": "*.env",
+      "effect": "deny"
+    },
+    {
+      "action": "read",
+      "resource": "*.env.*",
+      "effect": "deny"
+    },
+
+    // 禁止 Git 推送
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "deny"
+    },
+
+    // Git 提交需要人工确认
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "ask"
+    },
+
+    // 禁止危险的删除命令
+    {
+      "action": "shell",
+      "resource": "Remove-Item *",
+      "effect": "ask"
+    },
+    {
+      "action": "shell",
+      "resource": "rm *",
+      "effect": "ask"
+    }
+  ]
+}
